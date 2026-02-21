@@ -40,7 +40,13 @@ const translations: any = {
     trendingSubtitle: "Select a star to check your destiny instantly.",
     tabSaju: "Soul Index: K-Saju & Life Indicator",
     tabFortune: "2026 God-saeng Calendar: Monthly Dopamine",
-    tabSignal: "Destiny Signal: Universal Telepathy with {name}"
+    tabSignal: "Destiny Signal: Universal Telepathy with {name}",
+    introTitle: "Find Your Destiny",
+    introDesc: "Now, it's time to connect your cosmic signals with K-stars. Who is your fated ideal type? Find out now!",
+    birthDatePrompt: "Please enter your birth date first for accurate results!",
+    mbtiPrompt: "Don't know the idol's MBTI? Use AI search or pick one from Trending below!",
+    visitorsToday: "Today's Challengers",
+    visitorsTotal: "Total Visitors"
   },
   ko: {
     title: "K-DESTINY AI",
@@ -75,7 +81,13 @@ const translations: any = {
     trendingSubtitle: "운명을 바로 확인하고 싶은 스타를 선택하세요.",
     tabSaju: "Soul Index: K-사주 명식과 평생의 지표",
     tabFortune: "2026 갓생 캘린더: 월간 도파민 & 운세 흐름",
-    tabSignal: "Destiny Signal: {name}과의 우주적 텔레파시 📡"
+    tabSignal: "Destiny Signal: {name}과의 우주적 텔레파시 📡",
+    introTitle: "운명적 이상형 찾기",
+    introDesc: "자, 이제 K-스타와 당신의 우주적 시그널을 연결할 시간입니다. 당신의 운명적 이상형은 누구일까요? 지금 찾아보세요!",
+    birthDatePrompt: "먼저 생년월일을 적어주세요. 꼼꼼히 적을수록 정확해요!",
+    mbtiPrompt: "아이돌의 이름, MBTI를 모른다면? 검색 버튼을 누르거나 화면 아래 트렌딩을 선택해 보세요!",
+    visitorsToday: "오늘의 도전자",
+    visitorsTotal: "누적 접속자"
   },
   es: {
     title: "K-DESTINY AI",
@@ -110,13 +122,27 @@ const translations: any = {
     trendingSubtitle: "Selecciona una estrella para verificar tu destino al instante.",
     tabSaju: "Soul Index: K-Saju y el Indicador de Vida",
     tabFortune: "Calendario 2026: Flujo de Dopamina Mensual",
-    tabSignal: "Señal del Destino: Telepatía Universal con {name}"
+    tabSignal: "Señal del Destino: Telepatía Universal con {name}",
+    introTitle: "Encuentra tu Destino",
+    introDesc: "Ahora es el momento de conectar tus señales cósmicas con las estrellas de K-pop. ¿Quién es tu tipo ideal predestinado? ¡Descúbrelo ahora!",
+    birthDatePrompt: "¡Por favor, ingresa tu fecha de nacimiento primero para obtener resultados precisos!",
+    mbtiPrompt: "¿No sabes el MBTI del ídolo? ¡Usa la búsqueda de IA o elige uno de Popular abajo!",
+    visitorsToday: "Retadores de Hoy",
+    visitorsTotal: "Visitantes Totales"
   }
 };
 
 
 const App = () => {
   const [lang, setLanguage] = useState('en');
+
+  // 국가별 언어 탭 자동 인식
+  React.useEffect(() => {
+    const browserLang = navigator.language.slice(0, 2);
+    if (browserLang === 'ko') setLanguage('ko');
+    else if (browserLang === 'es') setLanguage('es');
+    else setLanguage('en');
+  }, []);
   const t = (key: string, params: any = {}) => {
     let text = translations[lang][key] || key;
     Object.keys(params).forEach(p => {
@@ -140,6 +166,7 @@ const App = () => {
   const [analyzing, setAnalyzing] = useState(false);
   const [showMissingMbtiModal, setShowMissingMbtiModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showErrorShake, setShowErrorShake] = useState(false);
   const [popularIdols, setPopularIdols] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<'saju' | 'fortune' | 'signal'>('saju');
   // 후보 선택 UI
@@ -269,11 +296,15 @@ const App = () => {
   const runFullAnalysis = async (skipMbtiCheck = false) => {
     if (!userBirthDate) {
       setErrorMessage(t('birthDateAlert'));
+      setShowErrorShake(true);
+      setTimeout(() => setShowErrorShake(false), 600);
       return;
     }
 
     if (isManualMode && !idolData.birth_date) {
       setErrorMessage(t('birthDateAlert'));
+      setShowErrorShake(true);
+      setTimeout(() => setShowErrorShake(false), 600);
       return;
     }
 
@@ -392,6 +423,16 @@ const App = () => {
         <p className="text-slate-400 text-lg font-medium">
           {t('subtitle')}
         </p>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5, duration: 1 }}
+          className="mt-6 mb-8 max-w-lg mx-auto bg-slate-800/60 border border-k-purple/30 rounded-2xl p-4 shadow-lg"
+        >
+          <p className="text-slate-300 font-medium leading-relaxed italic text-sm md:text-base">
+            ✨ {t('introDesc')} ✨
+          </p>
+        </motion.div>
       </header>
 
       {/* User Info Section */}
@@ -402,7 +443,9 @@ const App = () => {
         <div className="grid md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-400 ml-1">{t('birthDate')}</label>
-            <input
+            <motion.input
+              animate={showErrorShake && !userBirthDate ? { x: [-10, 10, -10, 10, 0] } : {}}
+              transition={{ duration: 0.4 }}
               type="text"
               placeholder="YYYY-MM-DD"
               maxLength={10}
@@ -419,8 +462,12 @@ const App = () => {
                 : 'border-slate-700 focus:border-k-blue'
                 }`}
             />
-            {userBirthDate.length === 10 && !isValidDate(userBirthDate) && (
+            {userBirthDate.length === 10 && !isValidDate(userBirthDate) ? (
               <p className="text-red-400 text-xs mt-1 font-bold animate-pulse">Invalid Date</p>
+            ) : (
+              <p className="text-[11px] text-slate-500 mt-2 flex items-center gap-1 opacity-80">
+                <Sparkles className="h-3 w-3 text-yellow-500" /> {t('birthDatePrompt')}
+              </p>
             )}
           </div>
           <div className="space-y-2">
@@ -806,11 +853,11 @@ const App = () => {
                       <button
                         onClick={handleAssistantSearch}
                         disabled={assistantLoading}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 hover:from-blue-600/40 hover:to-indigo-600/40 rounded-lg text-xs font-bold text-blue-300 border border-blue-500/30 flex items-center gap-1 transition-all"
+                        className="absolute right-3 md:right-4 top-1/2 -translate-y-1/2 p-2 md:px-3 md:py-1.5 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 hover:from-blue-600/40 hover:to-indigo-600/40 rounded-lg text-xs font-bold text-blue-300 border border-blue-500/30 flex items-center justify-center transition-all shadow-sm"
                         title="구글 검색으로 자동 수집"
                       >
-                        {assistantLoading ? <RefreshCcw className="h-3 w-3 animate-spin" /> : <Search className="h-3 w-3" />}
-                        구글 자동 수집
+                        {assistantLoading ? <RefreshCcw className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                        <span className="hidden md:inline md:ml-1">구글 자동 수집</span>
                       </button>
                     )}
                   </div>
@@ -819,7 +866,7 @@ const App = () => {
 
               <div className="relative group">
                 <div className="absolute inset-0 bg-gradient-to-br from-k-purple/30 to-k-blue/30 rounded-[2.5rem] blur-2xl group-hover:blur-3xl transition-all"></div>
-                <div className="relative aspect-square bg-slate-900 rounded-[2rem] flex flex-col items-center justify-center border-2 border-slate-700 p-8 text-center shadow-inner">
+                <div className={`relative bg-slate-900 rounded-[2rem] flex flex-col border-2 border-slate-700 p-5 md:p-8 shadow-inner w-full ${!analysisResult ? 'aspect-square items-center justify-center text-center' : 'min-h-[400px]'}`}>
                   {!analysisResult ? (
                     <>
                       <Sparkles className="h-20 w-16 text-k-pink mb-6 animate-pulse" />
@@ -965,8 +1012,18 @@ const App = () => {
         />
       )}
 
-      <footer className="mt-20 text-center text-slate-600 text-xs font-bold tracking-widest uppercase pb-10">
-        {t('footer')}
+      <footer className="mt-20 text-center text-slate-600 pb-10">
+        <div className="flex justify-center gap-6 mb-6">
+          <div className="bg-slate-900/50 px-5 py-3 border border-slate-700/50 rounded-2xl shadow-inner">
+            <p className="text-[10px] uppercase font-bold text-slate-500 tracking-widest mb-1">{t('visitorsToday')}</p>
+            <p className="text-xl font-black text-white">1,024</p>
+          </div>
+          <div className="bg-slate-900/50 px-5 py-3 border border-slate-700/50 rounded-2xl shadow-inner">
+            <p className="text-[10px] uppercase font-bold text-slate-500 tracking-widest mb-1">{t('visitorsTotal')}</p>
+            <p className="text-xl font-black text-k-purple">45,910</p>
+          </div>
+        </div>
+        <p className="text-xs font-bold tracking-widest uppercase">{t('footer')}</p>
       </footer>
     </div>
   );
