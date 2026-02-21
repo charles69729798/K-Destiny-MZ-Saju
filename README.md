@@ -64,11 +64,23 @@
 4. **Access the App:**
    Open `http://localhost:5173` in your browser.
 
-## 🐳 Docker Deployment
+## 🐳 Docker Deployment (Independent Linux Environment)
+
+본 프로젝트는 리눅스 컨테이너(Docker) 기반의 독립 구동을 지원합니다. 외부에서 접속 가능한 서버를 구축하려면 아래 명령어를 사용하세요.
 
 ```bash
-docker-compose up --build
+# 전체 서비스 빌드 및 백그라운드 실행
+docker-compose up -d --build
 ```
+
+### Infrastructure Summary
+- **Gateway (Nginx)**: Port 80 (외부 접속 창구)
+- **Frontend**: Multi-stage 빌드된 정적 파일을 Nginx가 서빙
+- **Backend API**: `/api` 경로를 통해 격리된 포트로 프록시 매핑
+
+### 외부 접속 가이드
+1. 서버의 방화벽에서 **80번 포트**를 개방하세요.
+2. 도메인 또는 서버 IP를 통해 `http://서버IP`로 접속 가능합니다.
 
 ---
 
